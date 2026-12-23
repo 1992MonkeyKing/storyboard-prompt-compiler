@@ -97,6 +97,18 @@ export interface VideoShot extends ShotBase {
   light?: string;
   color?: string;
   material?: string;
+  /** 镜头语言（可选，向后兼容旧 JSON；词表见 vocab/zh.json） */
+  composition?: string;
+  focal?: string;
+  mood?: string;
+  timeOfDay?: string;
+  weather?: string;
+  palette?: string;
+  pace?: string;
+  transition?: string;
+  style?: string;
+  /** 首帧画面：静止瞬间描述（如「盒盖微微开启」）；留空则首帧图用第一分段动作 */
+  firstFrame?: string;
 }
 
 export interface ImageShot extends ShotBase {
@@ -110,6 +122,12 @@ export interface ImageShot extends ShotBase {
   material: string;
   style: string;
   text?: ShotText | null;
+  /** 镜头语言（可选，向后兼容旧 JSON） */
+  focal?: string;
+  mood?: string;
+  timeOfDay?: string;
+  weather?: string;
+  palette?: string;
 }
 
 export type Shot = VideoShot | ImageShot;

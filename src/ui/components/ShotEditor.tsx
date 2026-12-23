@@ -14,6 +14,7 @@ import { vocabField } from '../vocab';
 import {
   AppSelect,
   CheckBox,
+  ChipGroup,
   NumberInput,
   StringListEditor,
   TextArea,
@@ -62,7 +63,14 @@ export default function ShotEditor({ shot, cards, assets, platformId, onChange }
     if (shot.kind === 'video' && videoHasData(shot)) {
       if (!window.confirm('切换为图像镜头将丢弃分段与台词数据，继续？')) return;
     }
+    const lens = shot as Partial<VideoShot> & Partial<ImageShot>;
     const common = {
+      composition: lens.composition ?? '',
+      focal: lens.focal ?? '',
+      mood: lens.mood ?? '',
+      timeOfDay: lens.timeOfDay ?? '',
+      weather: lens.weather ?? '',
+      palette: lens.palette ?? '',
       id: shot.id,
       label: shot.label,
       status: shot.status,
@@ -85,6 +93,13 @@ export default function ShotEditor({ shot, cards, assets, platformId, onChange }
         sfx: '',
         music: '',
         subtitles: false,
+        pace: (shot as Partial<VideoShot>).pace ?? '',
+        transition: (shot as Partial<VideoShot>).transition ?? '',
+        light: lens.light ?? '',
+        color: lens.color ?? '',
+        material: lens.material ?? '',
+        style: lens.style ?? '',
+        firstFrame: (shot as Partial<VideoShot>).firstFrame ?? '',
       };
       onChange(v);
     } else {
@@ -94,7 +109,6 @@ export default function ShotEditor({ shot, cards, assets, platformId, onChange }
         kind: 'image',
         action: '',
         shotSize: '',
-        composition: '',
         angle: '',
         light: img.light ?? '',
         color: img.color ?? '',
@@ -208,8 +222,56 @@ export default function ShotEditor({ shot, cards, assets, platformId, onChange }
 
 // ---------------------------------------------------------------- 视频镜头
 
+interface Preset {
+  name: string;
+  hint: string;
+  shot: Partial<VideoShot>;
+  segment: Partial<Segment>;
+}
+
+/** 一键起步预设（自写）：只填镜头语言与第一分段的景别/角度/运镜，
+ *  不动用户已写的主体、环境与动作；填完可逐项再改。 */
+const PRESETS: Preset[] = [
+  {
+    name: '产品特写',
+    hint: '微距 · 浅景深 · 缓推',
+    shot: { composition: '居中', focal: '微距', light: '柔和顶光', palette: '奶油柔和', mood: '克制冷静', pace: '舒缓', transition: '硬切' },
+    segment: { focus: '浅景深背景虚化', shotSize: '特写', angle: '平视', move: { type: '前推', amount: '小', speed: '缓慢', direction: '' } },
+  },
+  {
+    name: '人物访谈',
+    hint: '85mm · 窗边光 · 机位不动',
+    shot: { composition: '三分法', focal: '85mm', light: '窗边自然光', timeOfDay: '午后', mood: '温暖治愈', pace: '平稳推进', transition: '叠化' },
+    segment: { focus: '浅景深背景虚化', shotSize: '中近景', angle: '平视', move: { type: '固定', amount: '', speed: '', direction: '' } },
+  },
+  {
+    name: '夜景氛围',
+    hint: '35mm · 霓虹 · 雾气横移',
+    shot: { composition: '框中框', focal: '35mm', light: '夜景霓虹', timeOfDay: '入夜', weather: '雾气', palette: '高饱和霓虹', mood: '神秘悬疑', pace: '舒缓', transition: '黑场过渡' },
+    segment: { focus: '中景深主体与环境都可辨', shotSize: '全景', angle: '低机位', move: { type: '横移', amount: '中', speed: '缓慢', direction: '向右' } },
+  },
+  {
+    name: '动作跟拍',
+    hint: '24mm广角 · 背后跟随 · 明快',
+    shot: { composition: '对角线', focal: '24mm广角', light: '侧光', timeOfDay: '黄昏', mood: '紧张压迫', pace: '明快', transition: '动作匹配剪辑' },
+    segment: { focus: '深景深前后景清晰', shotSize: '中景', angle: '背后跟随', move: { type: '跟拍', amount: '中', speed: '快速', direction: '向右' } },
+  },
+];
+
 function VideoFields({ shot, onChange }: { shot: VideoShot; onChange: (s: VideoShot) => void }) {
   const set = (patch: Partial<VideoShot>) => onChange({ ...shot, ...patch });
+
+  const applyPreset = (preset: Preset) => {
+    const segments =
+      shot.segments.length > 0
+        ? shot.segments.map((seg, i) =>
+            i === 0
+              ? { ...seg, ...preset.segment, move: { ...seg.move, ...(preset.segment.move ?? {}) } }
+              : seg,
+          )
+        : shot.segments;
+    set({ ...preset.shot, segments });
+  };
 
   const updateSegment = (idx: number, seg: Segment) => {
     set({ segments: shot.segments.map((s, i) => (i === idx ? seg : s)) });
@@ -221,12 +283,43 @@ function VideoFields({ shot, onChange }: { shot: VideoShot; onChange: (s: VideoS
   return (
     <div className="form-section">
       <h4>视频</h4>
+      <div className="preset-box">
+        <span className="field-label">一键起步（填一组镜头语言，之后逐项可改；不覆盖主体与动作）</span>
+        <div className="preset-row">
+          {PRESETS.map((preset) => (
+            <button key={preset.name} type="button" className="preset-btn" onClick={() => applyPreset(preset)}>
+              <strong>{preset.name}</strong>
+              <small>{preset.hint}</small>
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="form-grid-3">
         <NumberInput label="时长（秒）" value={shot.duration} min={0} onChange={(v) => set({ duration: v })} />
-        <TextInput label="光线" value={shot.light ?? ''} onChange={(v) => set({ light: v })} />
-        <TextInput label="色彩" value={shot.color ?? ''} onChange={(v) => set({ color: v })} />
+        <TextInput label="色彩补充" value={shot.color ?? ''} onChange={(v) => set({ color: v })} />
+        <TextInput label="材质" value={shot.material ?? ''} onChange={(v) => set({ material: v })} />
       </div>
-      <TextInput label="材质" value={shot.material ?? ''} onChange={(v) => set({ material: v })} />
+
+      <div className="lens-box">
+        <div className="sub-head"><span>镜头语言（点选，再点取消）</span></div>
+        <ChipGroup label="构图" field={vocabField('composition')} value={shot.composition ?? ''} onChange={(v) => set({ composition: v })} />
+        <ChipGroup label="焦段" field={vocabField('focal')} value={shot.focal ?? ''} onChange={(v) => set({ focal: v })} />
+        <ChipGroup label="光线" field={vocabField('light')} value={shot.light ?? ''} onChange={(v) => set({ light: v })} />
+        <ChipGroup label="时段" field={vocabField('timeOfDay')} value={shot.timeOfDay ?? ''} onChange={(v) => set({ timeOfDay: v })} />
+        <ChipGroup label="天气" field={vocabField('weather')} value={shot.weather ?? ''} onChange={(v) => set({ weather: v })} />
+        <ChipGroup label="色彩倾向" field={vocabField('palette')} value={shot.palette ?? ''} onChange={(v) => set({ palette: v })} />
+        <ChipGroup label="氛围" field={vocabField('mood')} value={shot.mood ?? ''} onChange={(v) => set({ mood: v })} />
+        <ChipGroup label="节奏" field={vocabField('pace')} value={shot.pace ?? ''} onChange={(v) => set({ pace: v })} />
+        <ChipGroup label="结尾转场" field={vocabField('transition')} value={shot.transition ?? ''} onChange={(v) => set({ transition: v })} />
+      </div>
+
+      <TextArea
+        label="首帧画面（可选）"
+        value={shot.firstFrame ?? ''}
+        rows={2}
+        placeholder="写静止瞬间，如「盒盖微微开启、耳机还躺在盒里」；留空则首帧图用第一分段动作"
+        onChange={(v) => set({ firstFrame: v })}
+      />
 
       <div className="sub-head">
         <span>分段（{shot.segments.length}）</span>
@@ -246,15 +339,13 @@ function VideoFields({ shot, onChange }: { shot: VideoShot; onChange: (s: VideoS
               删除
             </button>
           </div>
-          <div className="form-grid-3">
+          <div className="form-grid-2">
             <NumberInput label="开始（秒）" value={seg.start} min={0} onChange={(v) => updateSegment(i, { ...seg, start: v })} />
             <NumberInput label="结束（秒）" value={seg.end} min={0} onChange={(v) => updateSegment(i, { ...seg, end: v })} />
-            <VocabSelect label="景别" field={vocabField('shotSize')} value={seg.shotSize} onChange={(v) => updateSegment(i, { ...seg, shotSize: v })} />
           </div>
-          <div className="form-grid-2">
-            <VocabSelect label="角度" field={vocabField('angle')} value={seg.angle} onChange={(v) => updateSegment(i, { ...seg, angle: v })} />
-            <VocabSelect label="运镜类型" field={vocabField('move.type')} value={seg.move.type} onChange={(v) => updateSegment(i, { ...seg, move: { ...seg.move, type: v } })} />
-          </div>
+          <ChipGroup label="景别" field={vocabField('shotSize')} value={seg.shotSize} onChange={(v) => updateSegment(i, { ...seg, shotSize: v })} />
+          <ChipGroup label="角度" field={vocabField('angle')} value={seg.angle} onChange={(v) => updateSegment(i, { ...seg, angle: v })} />
+          <ChipGroup label="运镜" field={vocabField('move.type')} value={seg.move.type} onChange={(v) => updateSegment(i, { ...seg, move: { ...seg.move, type: v } })} />
           <div className="form-grid-3">
             <VocabSelect label="幅度" field={vocabField('move.amount')} value={seg.move.amount} onChange={(v) => updateSegment(i, { ...seg, move: { ...seg.move, amount: v } })} />
             <VocabSelect label="速度" field={vocabField('move.speed')} value={seg.move.speed} onChange={(v) => updateSegment(i, { ...seg, move: { ...seg.move, speed: v } })} />
@@ -332,13 +423,11 @@ function ImageFields({ shot, onChange }: { shot: ImageShot; onChange: (s: ImageS
       <h4>图像（单画面）</h4>
       <TextArea label="动作 / 画面内容" value={shot.action} onChange={(v) => set({ action: v })} />
       <TextInput label="环境" value={shot.environment} onChange={(v) => set({ environment: v })} />
-      <div className="form-grid-3">
-        <VocabSelect label="景别" field={vocabField('shotSize')} value={shot.shotSize} onChange={(v) => set({ shotSize: v })} />
-        <VocabSelect label="构图" field={vocabField('composition')} value={shot.composition} onChange={(v) => set({ composition: v })} />
-        <VocabSelect label="角度" field={vocabField('angle')} value={shot.angle} onChange={(v) => set({ angle: v })} />
-      </div>
-      <div className="form-grid-3">
-        <VocabSelect label="光线" field={vocabField('light')} value={shot.light} onChange={(v) => set({ light: v })} />
+      <ChipGroup label="景别" field={vocabField('shotSize')} value={shot.shotSize} onChange={(v) => set({ shotSize: v })} />
+      <ChipGroup label="构图" field={vocabField('composition')} value={shot.composition} onChange={(v) => set({ composition: v })} />
+      <ChipGroup label="角度" field={vocabField('angle')} value={shot.angle} onChange={(v) => set({ angle: v })} />
+      <ChipGroup label="光线" field={vocabField('light')} value={shot.light} onChange={(v) => set({ light: v })} />
+      <div className="form-grid-2">
         <TextInput label="色彩" value={shot.color} onChange={(v) => set({ color: v })} />
         <TextInput label="材质" value={shot.material} onChange={(v) => set({ material: v })} />
       </div>

@@ -281,6 +281,19 @@ export function normalizeShot(raw: unknown): Shot {
     shot.sfx = s(g.sfx, '');
     shot.music = s(g.music, '');
     shot.subtitles = g.subtitles === true;
+    shot.light = s(g.light, '');
+    shot.color = s(g.color, '');
+    shot.material = s(g.material, '');
+    shot.composition = s(g.composition, '');
+    shot.focal = s(g.focal, '');
+    shot.mood = s(g.mood, '');
+    shot.timeOfDay = s(g.timeOfDay, '');
+    shot.weather = s(g.weather, '');
+    shot.palette = s(g.palette, '');
+    shot.pace = s(g.pace, '');
+    shot.transition = s(g.transition, '');
+    shot.style = s(g.style, '');
+    shot.firstFrame = s(g.firstFrame, '');
   } else {
     shot.action = s(g.action, '');
     shot.shotSize = s(g.shotSize, '');
@@ -290,6 +303,11 @@ export function normalizeShot(raw: unknown): Shot {
     shot.color = s(g.color, '');
     shot.material = s(g.material, '');
     shot.style = s(g.style, '');
+    shot.focal = s(g.focal, '');
+    shot.mood = s(g.mood, '');
+    shot.timeOfDay = s(g.timeOfDay, '');
+    shot.weather = s(g.weather, '');
+    shot.palette = s(g.palette, '');
     shot.text = normalizeText(g.text);
   }
   return shot as unknown as Shot;

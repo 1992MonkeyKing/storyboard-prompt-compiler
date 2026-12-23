@@ -24,6 +24,13 @@ interface VocabRoot {
   focus: VocabField;
   playback: VocabField;
   music: VocabField;
+  focal: VocabField;
+  mood: VocabField;
+  timeOfDay: VocabField;
+  weather: VocabField;
+  palette: VocabField;
+  pace: VocabField;
+  transition: VocabField;
 }
 
 const vocab = vocabJson as unknown as VocabRoot;
@@ -36,6 +43,13 @@ export type VocabPath =
   | 'music'
   | 'focus'
   | 'playback'
+  | 'focal'
+  | 'mood'
+  | 'timeOfDay'
+  | 'weather'
+  | 'palette'
+  | 'pace'
+  | 'transition'
   | 'move.type'
   | 'move.amount'
   | 'move.speed'

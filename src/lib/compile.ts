@@ -98,6 +98,12 @@ function buildContext(project: Project, shot: Shot, template: PlatformTemplate):
   const styleText = joinWith(cards.get(shot.styleCard)?.description ?? '', styleExtra, listJoin);
 
   let segments: Ctx[] = [];
+  // 首帧派生字段：取第一分段（供首帧图模板定格起始瞬间；旧模板不引用，不影响旧输出）
+  let firstShotSize = '';
+  let firstAngle = '';
+  let firstAction = '';
+  let firstFocus = '';
+  let firstFrameText = '';
   let musicText = '';
   let subtitleText = '';
   if (shot.kind === 'video') {
@@ -131,6 +137,12 @@ function buildContext(project: Project, shot: Shot, template: PlatformTemplate):
         ? phrases.subtitlesOffWithText
         : (phrases.subtitlesOff ?? '');
     subtitleText = v.subtitles === false ? offText : (phrases.subtitlesOn ?? '');
+    firstShotSize = segs[0]?.shotSize ?? '';
+    firstAngle = segs[0]?.angle ?? '';
+    firstAction = segs[0]?.action ?? '';
+    firstFocus = segs[0]?.focus ?? '';
+    // 首帧画面：优先用用户填写的静止瞬间描述，留空才用第一分段动作
+    firstFrameText = cleanValue(v.firstFrame) || firstAction;
   }
 
   const keepText = (shot.keep ?? []).map((k) => cleanValue(k)).filter(Boolean).join(listJoin);
@@ -141,6 +153,11 @@ function buildContext(project: Project, shot: Shot, template: PlatformTemplate):
     styleText,
     assets,
     segments,
+    firstShotSize,
+    firstAngle,
+    firstAction,
+    firstFocus,
+    firstFrameText,
     musicText,
     subtitleText,
     keepText,

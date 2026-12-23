@@ -1,0 +1,13 @@
+{
+  "assetLabel": {
+    "image": "图片{n}"
+  },
+  "body": "{#each assets}{label}：{role}[；保留{keep}][；不取{exclude}]。\n{/each}[{purpose}：]{subjectText}[，{environment}]。[画面定格在这一瞬间：{firstFrameText}。][{firstShotSize}][，{firstAngle}][，{composition}构图]。[焦段：{focal}][，{firstFocus}]。[光线与时空：{light}][，{timeOfDay}][，{weather}]。[色彩：{palette}][，{color}][，{material}]。[氛围：{mood}][，{styleText}]。[{keepText}。]",
+  "id": "first-frame",
+  "kind": "image",
+  "lang": "zh",
+  "name": "首帧图",
+  "phrases": {
+    "listJoin": "，"
+  }
+}

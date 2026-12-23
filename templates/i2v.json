@@ -1,0 +1,40 @@
+{
+  "assetLabel": {
+    "audio": "音频{n}",
+    "image": "图片{n}",
+    "video": "视频{n}"
+  },
+  "body": "{#each assets}{label}：{role}[；保留{keep}][；不取{exclude}]。\n{/each}[以首帧画面为起点，{subjectText}][，位于{environment}]。[整体氛围为{mood}][，节奏{pace}]。\n{#each segments}{start}-{end}秒：{shotSize}，{angle}，{moveText}[，{focus}][，{playback}]。{action}。[画面出现文字“{textContent}”[，位于{textPosition}][，{textStyle}]。][音效：{sfx}。][{dialogueText}]\n{/each}[焦段：{focal}][，{composition}构图]。[光线与时空：{light}][，{timeOfDay}][，{weather}]。[色彩：{palette}][，{color}][，{material}][，{styleText}]。[声音：{sfx}。][{musicText}。][{subtitleText}。][结尾以{transition}收束。][{keepText}。]",
+  "id": "image-to-video",
+  "kind": "video",
+  "lang": "zh",
+  "name": "图生视频",
+  "phrases": {
+    "dialogue": "{character}说[（{emotion}）]：“{line}”",
+    "dialogueJoin": "；",
+    "listJoin": "，",
+    "move": "{speed}{amount}{direction}{type}",
+    "moveAmount": {
+      "中": "",
+      "大": "大幅",
+      "小": "小幅",
+      "微": "轻微"
+    },
+    "moveTypeOverride": {
+      "固定": "机位保持不动"
+    },
+    "musicCustom": "音乐采用{value}",
+    "musicMap": {
+      "无": "不加背景音乐"
+    },
+    "subtitlesOff": "不要出现字幕",
+    "subtitlesOn": "",
+    "narratorNames": [
+      "旁白",
+      "画外音",
+      "VO"
+    ],
+    "narration": "{character}[（{emotion}）]：“{line}”",
+    "subtitlesOffWithText": "除指定画面文字外不要其他字幕"
+  }
+}

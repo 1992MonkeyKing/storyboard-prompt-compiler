@@ -371,3 +371,13 @@ v1 不在应用内调用 LLM。用户把下面的提示词连同剧本贴进任�
 用真实脚本（10 秒国风礼盒茶叶蛋）跑通全流程后发现并修复：画面文字无处可写且与“不要字幕”矛盾；脚本写明的 9:16 在拆解格式里无处可放；分段音效被压成一句；旁白被写成“旁白台词”；词表缺变焦、景深、升格；时间戳误报重复。对应改动：数据模型（分段可选字段）、编译引擎（分段新字段、旁白措辞选择、字幕措辞切换）、Seedance 模板、词表（`move.type` 新增 变焦推近/变焦拉远，新增 `focus`、`playback`）、拆解提示词（新字段、`params.ratio`、不编造原文没有的场景）、校验。示例项目编译结果不变（T1–T5 逐字通过）。测试：`tests/fixes-teaegg.test.ts`。
 
 **出问题时的原则**：编译结果措辞不对，先改 `templates/` 和 `vocab/` 里的数据文件；只有数据改不了的问题才改代码。新增平台时，先在《七段母版 v2.0》里确认该平台的编译顺序，再写新的模板文件。
+
+### ECOL 工具页升级（feat/ecol-tool-page，阶段 4 + 实测修复之后）
+
+独立工具页升级，不接入个人网站、不依赖网站文件；配色气质参考个人网站，顶栏保留 ECOL_嘉俊.md 署名并外链主页（新窗口）。构建相对路径 `base: './'`，`dist/` 可直接部署 GitHub Pages 或任意子路径（暂未上线）；本地存储 key 保持 `storyboard-compiler:project:v1` 不变。字体用系统字体栈（Bricolage Grotesque 仅作字体名回退），无外链资源，离线打开不破版。
+
+- 双输出：视频镜头填一次得三份——平台提示词（原有）、首帧图（`templates/first-frame.json`）、图生视频（`templates/i2v.json`），入口 `src/lib/pair.ts` 的 `compilePair` 纯函数，不注册进平台列表。改一个选项只变对应那一句，三个输出各自按句高亮、各自复制。
+- 首帧画面 `firstFrame`（视频镜头可选字段）：写静止瞬间（如「盒盖微微开启」）；首帧图优先用它，留空用第一分段动作。同步 types / importer / ShotEditor / 拆解提示词 / 测试。
+- 景深复用分段已有字段 `focus`（扩充选项），不新建重复字段；首帧图取第一分段 `focus`，图生视频逐分段带 `focus`/`playback`/分段音效/画面文字，旁白措辞与 Seedance 一致。
+- 镜头语言新字段（可选、向后兼容）：composition / focal / mood / timeOfDay / weather / palette / pace / transition / style，词表在 `vocab/zh.json`（保留别名表），界面 chips 点选 + 一键起步预设。
+- 原有功能不丢：别名表、校验提示、版本对比、画面文字、分段音效、旁白、播放速度、画幅照旧；S01/S02 编译结果逐字不变。测试：原有 80 项 + `tests/pair.test.ts`。

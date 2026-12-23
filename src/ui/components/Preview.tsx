@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { compile, listPlatforms, unsupportedAssets } from '../../lib/compile';
+import { compilePair } from '../../lib/pair';
 import type { Project } from '../../lib/types';
 import { diffHighlight, splitSentences } from '../diff';
 import { paramsCopyText, paramsLine } from '../export';
@@ -16,65 +17,48 @@ interface Props {
   onPlatformChange: (id: string) => void;
 }
 
+type OutputTab = 'platform' | 'firstFrame' | 'imageToVideo';
+
+const TAB_LABELS: Record<OutputTab, string> = {
+  platform: '平台提示词',
+  firstFrame: '首帧图',
+  imageToVideo: '图生视频',
+};
+
 /**
  * 编译预览：每次数据变化即时重编；与“上一次编译结果”按句对比，
- * 只有新增/变化的句子高亮（换行与空白不参与对比、不进高亮 span）。
- * 切换镜头或平台时重置对比基线。
- *
- * 平台与镜头类型不匹配时（如视频镜头选了图像平台），显示提示而不输出提示词。
- *
- * 注意：高亮是“数据变化”驱动的状态（存在 useState 里），而不是每次 render
- * 重算——否则顶栏自动保存等无关重渲染会把高亮冲掉。
+ * 只有新增/变化的句子高亮。视频镜头有三个输出页签（平台 / 首帧图 / 图生视频），
+ * 每个输出各自维护对比基线、各自复制；图像镜头保持原样（只有平台输出）。
  */
 export default function Preview({ project, shotId, platformId, onPlatformChange }: Props) {
   const platforms = useMemo(() => listPlatforms(), []);
-  const baseKey = `${shotId ?? ''}||${platformId}`;
-  const prevRef = useRef<{ key: string; output: string } | null>(null);
-  const [highlight, setHighlight] = useState<boolean[]>([]);
+  const [tab, setTab] = useState<OutputTab>('platform');
   const [versionsOpen, setVersionsOpen] = useState(false);
 
   const shot = shotId ? (project.shots.find((s) => s.id === shotId) ?? null) : null;
   const tpl = platforms.find((p) => p.id === platformId) ?? null;
   const mismatched = shot !== null && tpl !== null && tpl.kind !== shot.kind;
+  const isVideo = shot?.kind === 'video';
+  const activeTab: OutputTab = isVideo ? tab : 'platform';
 
   let output: string | null = null;
   let error: string | null = null;
   if (shot && !mismatched) {
     try {
-      output = compile(project, shot.id, platformId);
+      output =
+        activeTab === 'platform'
+          ? compile(project, shot.id, platformId)
+          : compilePair(project, shot.id)[activeTab];
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
   }
   const hints = shot ? validateShot(project, shot) : [];
   const versionCount = shot ? versionsOf(project, shot.id).length : 0;
-  const skipped = shot && !mismatched ? unsupportedAssets(project, shot.id, platformId) : [];
-  const { tokens, trailing } = useMemo(
-    () => (output === null ? { tokens: [], trailing: '' } : splitSentences(output)),
-    [output],
-  );
-
-  // 只在编译输出或基线 key 真正变化时重算高亮
-  useEffect(() => {
-    const prev = prevRef.current;
-    if (output === null) {
-      prevRef.current = null;
-      setHighlight([]);
-      return;
-    }
-    if (!prev || prev.key !== baseKey) {
-      setHighlight(tokens.map(() => false));
-    } else {
-      setHighlight(
-        diffHighlight(
-          splitSentences(prev.output).tokens.map((t) => t.text),
-          tokens.map((t) => t.text),
-        ),
-      );
-    }
-    prevRef.current = { key: baseKey, output };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [output, baseKey]);
+  const skipped =
+    shot && !mismatched && activeTab === 'platform'
+      ? unsupportedAssets(project, shot.id, platformId)
+      : [];
 
   let body: ReactNode;
   if (!shot) {
@@ -83,17 +67,12 @@ export default function Preview({ project, shotId, platformId, onPlatformChange 
     body = <div className="preview-error">该平台不支持此镜头类型</div>;
   } else if (error !== null) {
     body = <div className="preview-error">{error}</div>;
-  } else {
+  } else if (output !== null) {
     body = (
-      <div className="preview-text">
-        {tokens.map((t, i) => (
-          <Fragment key={i}>
-            {t.leading}
-            <span className={highlight[i] ? 'sent changed' : 'sent'}>{t.text}</span>
-          </Fragment>
-        ))}
-        {trailing}
-      </div>
+      <HighlightedText
+        key={`${shot.id}||${activeTab}||${activeTab === 'platform' ? platformId : ''}`}
+        output={output}
+      />
     );
   }
 
@@ -101,13 +80,31 @@ export default function Preview({ project, shotId, platformId, onPlatformChange 
     <div className="preview">
       <div className="preview-head">
         <span className="panel-title">编译预览</span>
-        <select value={platformId} onChange={(e) => onPlatformChange(e.target.value)} aria-label="切换平台">
-          {platforms.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        {isVideo && (
+          <div className="output-tabs" role="tablist" aria-label="输出类型">
+            {(Object.keys(TAB_LABELS) as OutputTab[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === t}
+                className={activeTab === t ? 'output-tab output-tab-on' : 'output-tab'}
+                onClick={() => setTab(t)}
+              >
+                {TAB_LABELS[t]}
+              </button>
+            ))}
+          </div>
+        )}
+        {activeTab === 'platform' && (
+          <select value={platformId} onChange={(e) => onPlatformChange(e.target.value)} aria-label="切换平台">
+            {platforms.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        )}
         {shot && (
           <button
             type="button"
@@ -119,7 +116,11 @@ export default function Preview({ project, shotId, platformId, onPlatformChange 
           </button>
         )}
         {output !== null && (
-          <CopyButton label="复制提示词" getText={() => output} title="复制当前镜头的编译提示词" />
+          <CopyButton
+            label={`复制${TAB_LABELS[activeTab]}`}
+            getText={() => output}
+            title={`复制当前镜头的${TAB_LABELS[activeTab]}`}
+          />
         )}
       </div>
       {shot && output !== null && (
@@ -146,6 +147,44 @@ export default function Preview({ project, shotId, platformId, onPlatformChange 
       {versionsOpen && shot && (
         <VersionsModal project={project} shot={shot} platformId={platformId} onClose={() => setVersionsOpen(false)} />
       )}
+    </div>
+  );
+}
+
+/**
+ * 单个输出的按句高亮：基线存在 ref 里，只在 output 真正变化时重算，
+ * 无关重渲染（如顶栏自动保存）不会冲掉高亮。切换镜头/页签靠 key 重挂重置。
+ */
+function HighlightedText({ output }: { output: string }) {
+  const prevRef = useRef<string | null>(null);
+  const [highlight, setHighlight] = useState<boolean[]>([]);
+  const { tokens, trailing } = useMemo(() => splitSentences(output), [output]);
+
+  useEffect(() => {
+    const prev = prevRef.current;
+    if (prev === null) {
+      setHighlight(tokens.map(() => false));
+    } else if (prev !== output) {
+      setHighlight(
+        diffHighlight(
+          splitSentences(prev).tokens.map((t) => t.text),
+          tokens.map((t) => t.text),
+        ),
+      );
+    }
+    prevRef.current = output;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [output]);
+
+  return (
+    <div className="preview-text">
+      {tokens.map((t, i) => (
+        <Fragment key={i}>
+          {t.leading}
+          <span className={highlight[i] ? 'sent changed' : 'sent'}>{t.text}</span>
+        </Fragment>
+      ))}
+      {trailing}
     </div>
   );
 }

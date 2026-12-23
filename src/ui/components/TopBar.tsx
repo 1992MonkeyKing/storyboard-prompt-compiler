@@ -22,7 +22,12 @@ export default function TopBar(props: Props) {
   return (
     <header className="topbar">
       <div className="topbar-row">
+        <a className="brand" href="https://1992monkeyking.github.io/" target="_blank" rel="noreferrer" title="打开 ECOL_嘉俊 主页（新窗口）">
+          ECOL_嘉俊<span className="brand-md">.md</span>
+        </a>
         <span className="app-title">分镜提示词编译器</span>
+        <span className="tool-tag">TOOL / 独立工具</span>
+        <span className="tool-desc">填一次分镜，同时得到首帧图与图生视频提示词；改一个选项，只变对应的那一句。</span>
         <input
           className="project-name"
           type="text"

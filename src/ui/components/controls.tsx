@@ -218,3 +218,46 @@ export function StringListEditor(props: {
     </div>
   );
 }
+
+/**
+ * 词表点选组：新手友好的 chips，点选单选、再点一次取消（回到空值）。
+ * 选项全部来自传入的 VocabField；allowCustom 时附一个自定义输入框。
+ */
+export function ChipGroup(props: {
+  label?: string;
+  field: VocabField;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const { field, value, onChange } = props;
+  const options = field.options.filter((o) => o !== '');
+  const custom = value !== '' && !options.includes(value);
+  return (
+    <div className="field chip-field">
+      {props.label && <span className="field-label">{props.label}</span>}
+      <span className="chip-row" role="group" aria-label={props.label ?? field.label}>
+        {options.map((o) => (
+          <button
+            key={o}
+            type="button"
+            className={value === o ? 'chip chip-on' : 'chip'}
+            aria-pressed={value === o}
+            onClick={() => onChange(value === o ? '' : o)}
+          >
+            {o}
+          </button>
+        ))}
+        {field.allowCustom && (
+          <input
+            className="chip-custom"
+            type="text"
+            value={custom ? value : ''}
+            placeholder="自定义…"
+            aria-label={`${props.label ?? field.label}自定义值`}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        )}
+      </span>
+    </div>
+  );
+}
